@@ -1,0 +1,164 @@
+<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Ипотечный калькулятор — барокко</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;600;700&family=Montserrat:wght@300;400;600&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="/static/css/style.css" />
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js" defer></script>
+    <script src="/static/js/app.js" defer></script>
+  </head>
+  <body>
+    <div class="bg-ornaments" aria-hidden="true"></div>
+
+    <header class="top">
+      <div class="top__inner">
+        <div class="brand">
+          <div class="brand__crest" aria-hidden="true"></div>
+          <div>
+            <div class="brand__title">Ипотечный калькулятор</div>
+            <div class="brand__subtitle">барочный интерфейс • расчёт аннуитетных платежей</div>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <main class="layout">
+      <section class="card card--inputs">
+        <div class="card__head">
+          <h2 class="card__title">Параметры</h2>
+          <div class="card__note">Можно вводить вручную или двигать бегунки — всё синхронизируется.</div>
+        </div>
+
+        <div class="form">
+          <div class="field">
+            <label class="field__label" for="loanAmount">Сумма кредита (₽)</label>
+            <div class="field__row">
+              <input id="loanAmount" class="input" inputmode="numeric" autocomplete="off" />
+            </div>
+            <input id="loanAmountRange" class="range range--gold" type="range" min="500000" max="50000000" step="100000" />
+            <div class="field__hint">Диапазон: 500 000 – 50 000 000 ₽</div>
+          </div>
+
+          <div class="field">
+            <label class="field__label" for="downPaymentValue">Первоначальный взнос</label>
+            <div class="field__row">
+              <input id="downPaymentValue" class="input" inputmode="decimal" autocomplete="off" />
+              <select id="downPaymentMode" class="select" aria-label="Режим первоначального взноса">
+                <option value="percent">%</option>
+                <option value="rub">₽</option>
+              </select>
+            </div>
+            <input id="downPaymentRange" class="range range--gold" type="range" />
+            <div id="downPaymentHint" class="field__hint"></div>
+          </div>
+
+          <div class="field">
+            <label class="field__label" for="years">Срок кредита (лет)</label>
+            <div class="field__row">
+              <input id="years" class="input input--compact" inputmode="numeric" autocomplete="off" />
+              <div class="pill">лет</div>
+            </div>
+            <input id="yearsRange" class="range range--gold" type="range" min="1" max="30" step="1" />
+            <div class="field__hint">1 – 30 лет</div>
+          </div>
+
+          <div class="field">
+            <label class="field__label" for="annualRate">Процентная ставка (годовых, %)</label>
+            <div class="field__row">
+              <input id="annualRate" class="input input--compact" inputmode="decimal" autocomplete="off" />
+              <div class="pill">%</div>
+            </div>
+            <input id="annualRateRange" class="range range--gold" type="range" min="1" max="20" step="0.1" />
+            <div class="field__hint">1,0 – 20,0%</div>
+          </div>
+
+          <button id="calcBtn" class="btn" type="button">
+            <span class="btn__ornament" aria-hidden="true"></span>
+            Рассчитать
+          </button>
+
+          <div id="errorBox" class="error" role="status" aria-live="polite" hidden></div>
+        </div>
+      </section>
+
+      <section class="card card--results">
+        <div class="card__head">
+          <h2 class="card__title">Результаты</h2>
+          <div class="card__note">Поля ввода не сбрасываются — можно уточнять значения и пересчитывать.</div>
+        </div>
+
+        <div class="scroll scroll--results">
+          <div class="results">
+            <div class="result">
+              <div class="result__k">Итоговая сумма кредита</div>
+              <div id="rPrincipal" class="result__v">—</div>
+            </div>
+            <div class="result">
+              <div class="result__k">Переплата по процентам</div>
+              <div id="rOverpayment" class="result__v">—</div>
+            </div>
+            <div class="result">
+              <div class="result__k">Ежемесячный платёж</div>
+              <div id="rPayment" class="result__v">—</div>
+            </div>
+            <div class="result">
+              <div class="result__k">Рекомендуемый доход (платёж × 2)</div>
+              <div id="rIncome" class="result__v">—</div>
+            </div>
+            <div class="result result--muted">
+              <div class="result__k">Первоначальный взнос</div>
+              <div id="rDown" class="result__v">—</div>
+            </div>
+            <div class="result result--muted">
+              <div class="result__k">Всего выплат</div>
+              <div id="rTotalPaid" class="result__v">—</div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="card card--chart">
+        <div class="card__head">
+          <h2 class="card__title">График платежей</h2>
+          <div class="card__note">Сверху — соотношение процентов и основного долга; ниже — помесячная таблица.</div>
+        </div>
+
+        <div class="scroll scroll--chart">
+          <div class="chart">
+            <canvas id="pieChart" width="400" height="240" aria-label="Диаграмма выплат" role="img"></canvas>
+          </div>
+
+          <div class="tableWrap">
+            <table class="table">
+              <thead>
+                <tr>
+                  <th>Месяц</th>
+                  <th>Платёж</th>
+                  <th>Проценты</th>
+                  <th>Основной долг</th>
+                  <th>Остаток</th>
+                </tr>
+              </thead>
+              <tbody id="scheduleBody">
+                <tr>
+                  <td colspan="5" class="table__empty">Нажмите «Рассчитать», чтобы увидеть график платежей.</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <footer class="footer">
+      <div class="footer__inner">© Барочный калькулятор. Формулы: аннуитетный платёж.</div>
+    </footer>
+  </body>
+</html>
